@@ -65,6 +65,9 @@ const ul = (itens, c = '') => `<ul class="${c}">${itens.map(i => `<li>${esc(i)}<
 
 // luva é pedida em pares; vestimenta, em unidades; onde o catálogo não diz, só a quantidade
 const medida = (p, n = 1) => p.soQuantidade ? '' : p.kit ? (n > 1 ? 'kits' : 'kit') : p.porUnidade || !/^\d+$/.test(p.tamanhos[0]) ? (n > 1 ? 'unidades' : 'unidade') : (n > 1 ? 'pares' : 'par');
+// tamanho sem estoque na loja aparece como "sob consulta"; a lista já abre no primeiro disponível
+const falta = (p, t) => (p.tamanhosSobConsulta || []).includes(t);
+const opcoes = p => p.tamanhos.map(t => `<option${t === p.tamanhos.find(x => !falta(p, x)) ? ' selected' : ''}>${esc(t)}${falta(p, t) ? ', sob consulta' : ''}</option>`).join('');
 function corpoFicha(p) {
   const nao = p.naoUsar.length ? `<h3 style="margin-top:22px">Não usar</h3>${ul(p.naoUsar, 'nao')}` : '';
   const obs = p.observacao ? `<h3 style="margin-top:22px">Observações</h3><p>${esc(p.observacao)}</p>` : '';
@@ -83,10 +86,10 @@ function abrirFicha(id) {
   <div class="topo g"><div class="im"><img src="${p.imagem}" alt="${esc(p.nome)}"></div>
   <div class="tx"><p class="kk" style="margin:0">${p.riscos.map(nomeRisco).join(' e ')}</p><h2>${esc(p.nome)}</h2><p>${esc(p.descricao)}</p>
   ${p.kit ? '' : `<div class="ca"><strong>CA ${caPonto(p.ca)}</strong><span>Válido até<br>${p.validade}</span></div>`}
-  <div class="lk"><a href="${p.ficha}" target="_blank" rel="noopener" data-pdf>Ficha técnica em PDF</a>${p.kit ? '' : `<a href="https://consultaca.com/${p.ca}" target="_blank" rel="noopener">Consultar o CA</a>`}<button data-copiar="${link}">Copiar link</button><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${p.nome}, da Uniluvas. ${p.kit ? textoCa(p) : `CA ${p.ca}, válido até ${p.validade}`}.\n${p.resumo}\n${link}`)}">Compartilhar</a></div></div></div>
-  <form class="ped" data-item="${id}"><label>Tamanho<select name="tam" id="tam">${p.tamanhos.map(t => `<option>${esc(t)}</option>`).join('')}<option>A definir</option></select></label>
+  <div class="lk">${p.ficha ? `<a href="${p.ficha}" target="_blank" rel="noopener" data-pdf>Ficha técnica em PDF</a>` : ''}${p.kit ? '' : `<a href="https://consultaca.com/${p.ca}" target="_blank" rel="noopener">Consultar o CA</a>`}<button data-copiar="${link}">Copiar link</button><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${p.nome}, da Uniluvas. ${p.kit ? textoCa(p) : `CA ${p.ca}, válido até ${p.validade}`}.\n${p.resumo}\n${link}`)}">Compartilhar</a></div></div></div>
+  <form class="ped" data-item="${id}"><label>Tamanho<select name="tam" id="tam">${opcoes(p)}<option>A definir</option></select></label>
   <label>${medida(p) ? medida(p, 2)[0].toUpperCase() + medida(p, 2).slice(1) : 'Quantidade'}<input name="qtd" id="qtd" type="number" min="1" max="99999" value="1" inputmode="numeric" required></label>
-  <button class="bt">Pôr na lista de orçamento</button><small>${p.sobConsulta ? 'Sob consulta: confirme a disponibilidade.' : 'Pronta-entrega na loja de Parauapebas. A gente confere a quantidade em estoque.'}${p.porUnidade ? ' Vendido por unidade, não em pares.' : ''}</small></form>
+  <button class="bt">Pôr na lista de orçamento</button><small>${p.sobConsulta ? 'Sob consulta: confirme a disponibilidade.' : 'Pronta-entrega na loja de Parauapebas. A gente confere a quantidade em estoque.'}${p.tamanhosSobConsulta && !p.sobConsulta ? ` Sob consulta: ${p.tamanhosSobConsulta.length > 1 ? 'tamanhos' : 'tamanho'} ${p.tamanhosSobConsulta.map(t => t.split(' (')[0]).join(' e ')}.` : ''}${p.porUnidade ? ' Vendido por unidade, não em pares.' : ''}</small></form>
   <div class="cor">${corpoFicha(p)}</div>`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
