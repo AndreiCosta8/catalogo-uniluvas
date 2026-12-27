@@ -523,23 +523,8 @@ const PRODUTOS = [
     aplicacoes: "Indicado para soldagem, metalurgia, siderurgia, manutenção industrial e processos similares que envolvam exposição a calor, abrasão e respingos de solda.",
     naoUsar: ["Arco elétrico, fogo repentino e combate a incêndio"],
     outrasNormas: ["ISO 11611 · Classe 2 · A1+A2"],
-    imagem: "img/aventalraspabarbeiro.webp"
-  },
-  {
-    id: "aventalraspabarbeirogola",
-    nome: "Avental de Raspa Barbeiro com gola",
-    riscos: ["solda"],
-    linha: "convencional",
-    ca: "31097",
-    validade: "19/05/2027",
-    tamanhos: ["G", "GG"],
-    resumo: "Tronco e braços contra calor, abrasão e respingos de solda, com gola.",
-    descricao: "Avental de segurança confeccionado em raspa de couro, com tiras em raspa, fivelas metálicas para ajuste, pala e elástico nas costas, no modelo barbeiro com gola.",
-    desempenho: ["Oferece proteção do tronco e membros superiores contra abrasão, escoriações, calor e respingos provenientes de operações de soldagem, atendendo à ISO 11611:2015 – Classe 2, níveis A1+A2."],
-    aplicacoes: "Indicado para soldagem, metalurgia, siderurgia, manutenção industrial e processos similares que envolvam exposição a calor, abrasão e respingos de solda.",
-    naoUsar: ["Arco elétrico, fogo repentino e combate a incêndio"],
-    outrasNormas: ["ISO 11611 · Classe 2 · A1+A2"],
-    imagem: "img/aventalvaquetabarbeiro.webp"
+    imagem: "img/aventalraspabarbeiro.webp",
+    ficha: "fichas/Uniluvas_Avental_de_Raspa_Barbeiro_sem_gola_CA31097.pdf"
   },
   {
     id: "aventalvaqueta",
@@ -680,7 +665,8 @@ const PRODUTOS = [
     en388: "4244X",
     en407: "423344",
     outrasNormas: ["EN 12477 · Tipo A"],
-    imagem: "img/soldadorpalma.webp"
+    imagem: "img/soldadorpalma.webp",
+    ficha: "fichas/Uniluvas_Soldador_Termica_Reforco_Palma_CA39871.pdf"
   },
   {
     id: "vaquetamista7",
