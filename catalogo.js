@@ -7,6 +7,9 @@ const simples = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerC
 const prod = id => PRODUTOS.find(p => p.id === id);
 const caPonto = ca => ca.replace(/(\d{2})(\d{3})/, '$1.$2');
 const zap = (texto, n = ZAP) => `https://wa.me/${n}?text=${encodeURIComponent(texto)}`;
+// medição de visitas (medir.js): só envia se a pessoa aceitou
+const medir = (nome, dados) => window.medir?.(nome, dados);
+const itemGa = (id, qtd = 1) => ({ item_id: id, item_name: prod(id).nome, item_category: LINHAS[prod(id).linha], quantity: qtd });
 const ver = id => `<button data-ver="${id}">${prod(id).nome}</button>`;
 
 const RISCOS = [
@@ -86,13 +89,14 @@ function abrirFicha(id) {
   <div class="topo g"><div class="im"><img src="${p.imagem}" alt="${esc(p.nome)}"></div>
   <div class="tx"><p class="kk" style="margin:0">${p.riscos.map(nomeRisco).join(' e ')}</p><h2>${esc(p.nome)}</h2><p>${esc(p.descricao)}</p>
   ${p.kit ? '' : `<div class="ca"><strong>CA ${caPonto(p.ca)}</strong><span>Válido até<br>${p.validade}</span></div>`}
-  <div class="lk">${p.ficha ? `<a href="${p.ficha}" target="_blank" rel="noopener" data-pdf>Ficha técnica em PDF</a>` : ''}${p.kit ? '' : `<a href="https://consultaca.com/${p.ca}" target="_blank" rel="noopener">Consultar o CA</a>`}<button data-copiar="${link}">Copiar link</button><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${p.nome}, da Uniluvas. ${p.kit ? textoCa(p) : `CA ${p.ca}, válido até ${p.validade}`}.\n${p.resumo}\n${link}`)}">Compartilhar</a></div></div></div>
+  <div class="lk">${p.ficha ? `<a href="${p.ficha}" target="_blank" rel="noopener" data-pdf>Ficha técnica em PDF</a>` : ''}${p.kit ? '' : `<a href="https://consultaca.com/${p.ca}" target="_blank" rel="noopener">Consultar o CA</a>`}<button data-copiar="${link}">Copiar link</button><a target="_blank" rel="noopener" data-zap="compartilhar" href="https://wa.me/?text=${encodeURIComponent(`${p.nome}, da Uniluvas. ${p.kit ? textoCa(p) : `CA ${p.ca}, válido até ${p.validade}`}.\n${p.resumo}\n${link}`)}">Compartilhar</a></div></div></div>
   <form class="ped" data-item="${id}"><label>Tamanho<select name="tam" id="tam">${opcoes(p)}<option>A definir</option></select></label>
   <label>${medida(p) ? medida(p, 2)[0].toUpperCase() + medida(p, 2).slice(1) : 'Quantidade'}<input name="qtd" id="qtd" type="number" min="1" max="99999" value="1" inputmode="numeric" required></label>
   <button class="bt">Pôr na lista de orçamento</button><small>${p.sobConsulta ? 'Sob consulta: confirme a disponibilidade.' : 'Pronta-entrega na loja de Parauapebas. A gente confere a quantidade em estoque.'}${p.tamanhosSobConsulta && !p.sobConsulta ? ` Sob consulta: ${p.tamanhosSobConsulta.length > 1 ? 'tamanhos' : 'tamanho'} ${p.tamanhosSobConsulta.map(t => t.split(' (')[0]).join(' e ')}.` : ''}${p.porUnidade ? ' Vendido por unidade, não em pares.' : ''}</small></form>
   <div class="cor">${corpoFicha(p)}</div>`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
+  medir('view_item', { items: [itemGa(id)] });
 }
 
 function abrirComparacao() {
@@ -101,13 +105,14 @@ function abrirComparacao() {
   ${fila('CA', p => p.kit ? 'Um em cada peça' : `${caPonto(p.ca)}, até ${p.validade}`)}${fila('EN 388', p => p.en388)}${fila('EN 407', p => p.en407)}${fila('ATPV', p => p.arco && `${p.arco.atpv} cal/cm²`)}${fila('Outras normas', p => p.outrasNormas.map(esc).join('<br>'))}${fila('Material', p => esc(p.material || p.descricao))}${fila('Tamanhos', p => p.tamanhos.join(', ') || 'A definir')}${fila('Usar quando', p => p.usarQuando ? p.usarQuando.map(esc).join('<br>') : esc(p.aplicacoes || p.resumo))}${fila('Não usar', p => p.naoUsar.map(esc).join('<br>'))}
   <tr><th></th>${ps.map(p => `<td><button class="bt" data-ver="${p.id}">Ver ficha</button></td>`).join('')}</tr></tbody></table></div></div>`;
   $('#comp').showModal();
+  medir('comparar', { produto: comparar.map(i => prod(i).nome).join(' x ') });
 }
 
 const textoItem = i => { const p = prod(i.id); return `${p.nome} (${textoCa(p)}), tamanho ${i.tam.toLowerCase() === 'a definir' ? 'a definir' : i.tam}: ${i.qtd} ${medida(p, i.qtd)}`.trim(); };
 function abrirLista() {
   const msg = `Olá, Andrei! Montei esta lista no catálogo online e quero um orçamento:\n\n${lista.map(i => '• ' + textoItem(i)).join('\n')}`;
   $('#lista').innerHTML = `<button class="x" data-fechar aria-label="Fechar">×</button><div class="tb"><h2>Lista de orçamento</h2>${lista.map((i, n) => `<div class="it"><img src="${prod(i.id).imagem}" alt=""><span><b>${esc(prod(i.id).nome)}</b>Tamanho ${esc(i.tam)}, ${i.qtd} ${medida(prod(i.id), i.qtd)}</span><button data-tirar="${n}">Tirar</button></div>`).join('') || '<p>A lista está vazia. Abra um produto e escolha tamanho e quantidade.</p>'}
-  ${lista.length ? `<div class="acoes" style="margin-top:22px"><a class="bt" target="_blank" rel="noopener" href="${zap(msg)}">Pedir orçamento no WhatsApp</a><button class="bt o" data-fechar>Continuar escolhendo</button></div>` : ''}</div>`;
+  ${lista.length ? `<div class="acoes" style="margin-top:22px"><a class="bt" target="_blank" rel="noopener" href="${zap(msg)}" data-zap="orcamento">Pedir orçamento no WhatsApp</a><button class="bt o" data-fechar>Continuar escolhendo</button></div>` : ''}</div>`;
   if (!$('#lista').open) $('#lista').showModal();
 }
 function barraFixa() {
@@ -116,7 +121,7 @@ function barraFixa() {
   l.hidden = !lista.length; l.textContent = `Orçamento (${lista.length})`;
   try { localStorage.setItem('uniluvas-lista', JSON.stringify(lista)); } catch {}
 }
-let relogio;
+let relogio, relogioBusca;
 function avisar(t) {
   // o aviso entra na janela aberta, senão ficaria atrás dela
   (document.querySelector('dialog[open]') || document.body).append($('#aviso'));
@@ -131,9 +136,16 @@ $('#linhas').innerHTML = Object.entries(LINHAS).map(([id, nome]) => `<button dat
 
 document.addEventListener('click', e => {
   const a = s => e.target.closest(s); let b;
+  if (b = a('[data-zap]')) {
+    const tipo = b.dataset.zap, aberta = $('#ficha').open && location.hash.slice(1);
+    medir('whatsapp_' + tipo, tipo === 'compartilhar' && prod(aberta) ? { produto: prod(aberta).nome } : {});
+    // begin_checkout é o evento padrão que leva os itens do pedido para os relatórios
+    if (tipo === 'orcamento') medir('begin_checkout', { items: lista.map(i => itemGa(i.id, i.qtd)) });
+  }
+  if (b = a('[data-pdf]')) { const id = b.closest('#ficha') && location.hash.slice(1); medir(id ? 'pdf_ficha' : 'pdf_catalogo', id ? { produto: prod(id).nome } : {}); }
   if (e.target.matches('dialog') || a('[data-fechar]')) return a('dialog').close();
   if (b = a('[data-ver]')) { if (location.hash === '#' + b.dataset.ver) abrirFicha(b.dataset.ver); else location.hash = b.dataset.ver; }
-  else if (b = a('[data-risco]')) { filtrar(b.dataset.risco); if ('ir' in b.dataset) $('#catalogo').scrollIntoView(); }
+  else if (b = a('[data-risco]')) { filtrar(b.dataset.risco); medir('view_item_list', { item_list_id: b.dataset.risco, item_list_name: risco === 'todos' ? 'Todos' : nomeRisco(risco) }); if ('ir' in b.dataset) $('#catalogo').scrollIntoView(); }
   else if (b = a('[data-linha]')) { linha = b.dataset.linha; desenhar(); }
   else if (a('[data-limpar]')) filtrar('todos');
   else if (b = a('[data-tirar]')) { lista.splice(+b.dataset.tirar, 1); barraFixa(); abrirLista(); }
@@ -152,9 +164,14 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, id = f.dataset.item, tam = f.tam.value, qtd = Math.max(1, Math.round(+f.qtd.value) || 1), ja = lista.find(i => i.id === id && i.tam === tam);
   if (ja) ja.qtd += qtd; else lista.push({ id, tam, qtd });
+  medir('add_to_cart', { items: [itemGa(id, qtd)] });
   barraFixa(); f.closest('dialog').close(); avisar('Produto na lista de orçamento');
 });
-$('#busca').addEventListener('input', e => { termo = e.target.value; risco = 'todos'; linha = 'todas'; desenhar(); });
+$('#busca').addEventListener('input', e => { termo = e.target.value; risco = 'todos'; linha = 'todas'; desenhar();
+  // espera a pessoa parar de digitar, para contar a busca uma vez só
+  clearTimeout(relogioBusca); const t = termo.trim().slice(0, 60);
+  if (t.length > 1) relogioBusca = setTimeout(() => medir($('#grade .card') ? 'search' : 'busca_sem_resultado', { search_term: t }), 1500);
+});
 $('#busca').addEventListener('keydown', e => { if (e.key === 'Enter') { e.target.blur(); $('#catalogo').scrollIntoView(); } });
 $('#ficha').addEventListener('close', () => { if (prod(location.hash.slice(1))) history.replaceState(null, '', '#catalogo'); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => document.body.append($('#aviso')));
